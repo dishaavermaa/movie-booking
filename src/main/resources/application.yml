@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: movie-booking
+  main:
+    banner-mode: "off"
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/movie_booking}
+    username: ${DB_USER:booking}
+    password: ${DB_PASSWORD:booking}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+app:
+  time-zone: Asia/Kolkata
