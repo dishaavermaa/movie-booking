@@ -11,8 +11,11 @@ import java.lang.annotation.Target;
 
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = "app.hold-cleanup-interval=1h")
+@SpringBootTest(properties = {
+        "app.hold-cleanup-interval=1h",
+        "spring.datasource.hikari.maximum-pool-size=50"
+})
 @AutoConfigureMockMvc
-@Import(TestcontainersConfig.class)
+@Import({IntegrationTestConfig.class, ShowFixture.class})
 public @interface IntegrationTest {
 }
