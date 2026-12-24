@@ -39,4 +39,8 @@ public class ShowSeat {
 
     private Long holdId;
     private LocalDateTime heldUntil;
+
+    public SeatStatus statusAt(LocalDateTime now) {
+        return status == SeatStatus.HELD && !heldUntil.isAfter(now) ? SeatStatus.AVAILABLE : status;
+    }
 }
