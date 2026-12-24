@@ -68,4 +68,8 @@ public class Booking {
         this.status = BookingStatus.CONFIRMED;
         this.createdAt = createdAt;
     }
+
+    public void cancel() {
+        status = BookingStatus.CANCELLED;
+    }
 }

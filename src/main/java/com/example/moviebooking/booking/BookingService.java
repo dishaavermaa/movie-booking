@@ -1,5 +1,6 @@
 package com.example.moviebooking.booking;
 
+import com.example.moviebooking.common.ConflictException;
 import com.example.moviebooking.common.GoneException;
 import com.example.moviebooking.common.NotFoundException;
 import com.example.moviebooking.show.ShowSeat;
@@ -9,13 +10,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 class BookingService {
 
     private static final String REFERENCE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final Duration CANCELLATION_CUTOFF = Duration.ofHours(2);
 
     private final BookingRepository bookings;
     private final SeatHoldRepository holds;
@@ -36,6 +40,28 @@ class BookingService {
                 .orElseThrow(() -> new NotFoundException("Hold " + holdId + " not found"));
         var booking = bookings.findByHoldId(holdId).orElseGet(() -> book(hold));
         return BookingResponse.from(booking);
+    }
+
+    @Transactional
+    BookingResponse cancel(String reference) {
+        var booking = bookings.lockByReference(reference)
+                .orElseThrow(() -> new NotFoundException("Booking " + reference + " not found"));
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            var cutoff = booking.getShow().getStartsAt().minus(CANCELLATION_CUTOFF);
+            if (LocalDateTime.now(clock).isAfter(cutoff)) {
+                throw new ConflictException("Bookings can only be cancelled up to 2 hours before the show");
+            }
+            showSeats.lockAll(booking.getSeats().stream().map(ShowSeat::getId).toList()).forEach(ShowSeat::release);
+            booking.cancel();
+        }
+        return BookingResponse.from(booking);
+    }
+
+    @Transactional(readOnly = true)
+    List<BookingResponse> list(String email) {
+        return bookings.findByCustomerEmailOrderByCreatedAtDesc(email).stream()
+                .map(BookingResponse::from)
+                .toList();
     }
 
     private Booking book(SeatHold hold) {

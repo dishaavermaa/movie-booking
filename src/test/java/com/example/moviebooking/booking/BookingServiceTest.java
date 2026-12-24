@@ -1,6 +1,7 @@
 package com.example.moviebooking.booking;
 
 import com.example.moviebooking.MutableClock;
+import com.example.moviebooking.common.ConflictException;
 import com.example.moviebooking.common.GoneException;
 import com.example.moviebooking.common.NotFoundException;
 import com.example.moviebooking.show.SeatStatus;
@@ -91,6 +92,49 @@ class BookingServiceTest {
         when(holds.lockById(7L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.confirm(7L)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void cancelFreesSeatsUpToTwoHoursBeforeTheShow() {
+        var booking = givenBooking();
+        when(showSeats.lockAll(List.of(1L))).thenReturn(List.of(seat));
+        clock.set(show.getStartsAt().minusHours(2));
+
+        assertThat(service.cancel("ABCD2345").status()).isEqualTo(BookingStatus.CANCELLED);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.CANCELLED);
+        assertThat(seat.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
+    }
+
+    @Test
+    void cancelIsRejectedInsideTwoHours() {
+        var booking = givenBooking();
+        clock.set(show.getStartsAt().minusHours(2).plusSeconds(1));
+
+        assertThatThrownBy(() -> service.cancel("ABCD2345")).isInstanceOf(ConflictException.class);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(seat.getStatus()).isEqualTo(SeatStatus.BOOKED);
+    }
+
+    @Test
+    void cancellingAgainLeavesSeatsAlone() {
+        givenBooking().cancel();
+
+        assertThat(service.cancel("ABCD2345").status()).isEqualTo(BookingStatus.CANCELLED);
+        verify(showSeats, never()).lockAll(any());
+    }
+
+    @Test
+    void cancellingAnUnknownBookingFails() {
+        when(bookings.lockByReference("NOPE")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.cancel("NOPE")).isInstanceOf(NotFoundException.class);
+    }
+
+    private Booking givenBooking() {
+        seat.book();
+        var booking = new Booking("ABCD2345", hold, List.of(seat), NOW);
+        when(bookings.lockByReference("ABCD2345")).thenReturn(Optional.of(booking));
+        return booking;
     }
 
     private void givenHold() {

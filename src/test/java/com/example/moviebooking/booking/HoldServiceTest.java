@@ -124,6 +124,20 @@ class HoldServiceTest {
         assertThatThrownBy(() -> hold(1L, 99L)).isInstanceOf(NotFoundException.class);
     }
 
+    @Test
+    void cleanupReleasesOnlySeatsStillExpiredAfterLocking() {
+        first.hold(3L, NOW);
+        second.hold(4L, NOW.plusMinutes(5));
+        when(showSeats.findExpiredIds(NOW)).thenReturn(List.of(1L, 2L));
+        when(showSeats.lockAll(List.of(1L, 2L))).thenReturn(List.of(first, second));
+
+        service.releaseExpired();
+
+        assertThat(first.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
+        assertThat(first.getHoldId()).isNull();
+        assertThat(second.getStatus()).isEqualTo(SeatStatus.HELD);
+    }
+
     private HoldResponse hold(Long... ids) {
         return service.hold(1L, new HoldRequest(Set.of(ids), EMAIL));
     }

@@ -5,14 +5,12 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.mysql.MySQLContainer;
 
-import java.util.Map;
-
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfig {
 
     @Bean
     @ServiceConnection
     MySQLContainer mysql() {
-        return new MySQLContainer("mysql:8.4").withTmpFs(Map.of("/var/lib/mysql", "rw"));
+        return new MySQLContainer("mysql:8.4");
     }
 }

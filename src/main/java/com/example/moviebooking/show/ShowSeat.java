@@ -41,7 +41,7 @@ public class ShowSeat {
     private LocalDateTime heldUntil;
 
     public SeatStatus statusAt(LocalDateTime now) {
-        return status == SeatStatus.HELD && !heldUntil.isAfter(now) ? SeatStatus.AVAILABLE : status;
+        return isHoldExpired(now) ? SeatStatus.AVAILABLE : status;
     }
 
     public void hold(Long holdId, LocalDateTime until) {
@@ -54,5 +54,15 @@ public class ShowSeat {
         status = SeatStatus.BOOKED;
         holdId = null;
         heldUntil = null;
+    }
+
+    public void release() {
+        status = SeatStatus.AVAILABLE;
+        holdId = null;
+        heldUntil = null;
+    }
+
+    public boolean isHoldExpired(LocalDateTime now) {
+        return status == SeatStatus.HELD && !heldUntil.isAfter(now);
     }
 }

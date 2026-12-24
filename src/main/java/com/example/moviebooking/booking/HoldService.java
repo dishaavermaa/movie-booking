@@ -4,7 +4,9 @@ import com.example.moviebooking.common.ConflictException;
 import com.example.moviebooking.common.NotFoundException;
 import com.example.moviebooking.show.SeatStatus;
 import com.example.moviebooking.show.ShowRepository;
+import com.example.moviebooking.show.ShowSeat;
 import com.example.moviebooking.show.ShowSeatRepository;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,5 +54,15 @@ class HoldService {
         var hold = holds.save(new SeatHold(show, request.customerEmail(), now.plus(HOLD_TIME)));
         seats.forEach(s -> s.hold(hold.getId(), hold.getExpiresAt()));
         return HoldResponse.from(hold, seats);
+    }
+
+    @Scheduled(fixedRateString = "${app.hold-cleanup-interval}")
+    @Transactional
+    void releaseExpired() {
+        var now = LocalDateTime.now(clock);
+        // A seat may have been taken again between the lookup and the lock, so check it once more.
+        showSeats.lockAll(showSeats.findExpiredIds(now)).stream()
+                .filter(s -> s.isHoldExpired(now))
+                .forEach(ShowSeat::release);
     }
 }
