@@ -29,4 +29,14 @@ public class SeatHold {
 
     private String customerEmail;
     private LocalDateTime expiresAt;
+
+    public SeatHold(Show show, String customerEmail, LocalDateTime expiresAt) {
+        this.show = show;
+        this.customerEmail = customerEmail;
+        this.expiresAt = expiresAt;
+    }
+
+    public boolean isExpired(LocalDateTime now) {
+        return !expiresAt.isAfter(now);
+    }
 }

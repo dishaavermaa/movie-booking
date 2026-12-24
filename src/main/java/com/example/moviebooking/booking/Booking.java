@@ -57,4 +57,15 @@ public class Booking {
     private BookingStatus status;
 
     private LocalDateTime createdAt;
+
+    public Booking(String reference, SeatHold hold, List<ShowSeat> seats, LocalDateTime createdAt) {
+        this.reference = reference;
+        this.hold = hold;
+        this.show = hold.getShow();
+        this.customerEmail = hold.getCustomerEmail();
+        this.seats = seats;
+        this.totalAmount = seats.stream().map(ShowSeat::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        this.status = BookingStatus.CONFIRMED;
+        this.createdAt = createdAt;
+    }
 }
